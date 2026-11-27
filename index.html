@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Atenciones Prehospitalarias</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --primary: #0f3d68;
+      --primary-hover: #092947;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    h1, h2, h3 { margin-top: 0; color: var(--primary); }
+
+    .login-box {
+      max-width: 410px;
+      margin: 65px auto;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    input, select, textarea {
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 5px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    button.success { background: var(--success); }
+    button.warn { background: #ca8a04; color: #111827; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+
+    .topbar .user-info { font-size: 13px; }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 20px; font-weight: bold; margin-top: 4px; color: var(--text); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: bold;
+    }
+
+    .badge {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: bold;
+    }
+
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef08a; color: #854d0e; }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 5px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .msg.error { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+
+    .acta-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .acta-header-banner {
+      background: #fff566;
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 8px;
+      border: 1px solid #000;
+      color: #000;
+      margin-bottom: 10px;
+    }
+
+    .acta-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 24px;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .acta-table th, .acta-table td {
+      border: 1px solid #000 !important;
+      color: #000;
+      font-size: 11px;
+      padding: 5px;
+    }
+
+    .acta-table th {
+      background: #ffffff !important;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- PANTALLA DE LOGIN -->
+    <div id="loginView" class="card login-box">
+      <h2>Ingreso al Sistema</h2>
+      <div id="loginMsg" class="msg"></div>
+
+      <div class="field">
+        <label for="loginUser">Usuario</label>
+        <input type="text" id="loginUser" placeholder="Ingrese su usuario" autocomplete="username" />
+      </div>
+
+      <div class="field">
+        <label for="loginPass">Contraseña</label>
+        <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+
+      <button id="btnLogin" style="width:100%" onclick="doLogin()">Iniciar Sesión</button>
+    </div>
+
+    <!-- APLICACIÓN PRINCIPAL -->
+    <div id="appView" style="display:none;">
+      <div class="topbar">
+        <div>
+          <strong id="appTitle">Control de Atenciones</strong>
+          <div class="user-info" id="userBadge"></div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="warn" onclick="exportPdf()">Descargar PDF</button>
+          <button class="secondary" onclick="refreshAll()">Actualizar</button>
+          <button class="secondary" onclick="logout()">Cerrar Sesión</button>
+        </div>
+      </div>
+
+      <div id="globalMsg" class="msg"></div>
+
+      <!-- PANEL DE EMPLEADO (MÉDICO / OPERADOR) -->
+      <div id="empleadoPanel" style="display:none;">
+        <div class="card">
+          <h3>Registrar Nueva Atención del Turno</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="empFecha">Fecha</label>
+              <input type="date" id="empFecha" onchange="renderEmpleadoActa()" />
+            </div>
+
+            <div class="field">
+              <label for="empUnidad">Unidad / Móvil</label>
+              <select id="empUnidad" onchange="renderEmpleadoActa()"></select>
+            </div>
+
+            <div class="field">
+              <label for="empHojaFisica">N° Hoja de Atención Física</label>
+              <input type="text" id="empHojaFisica" placeholder="Ej: 004521" />
+            </div>
+
+            <div class="field">
+              <label for="empPaciente">Apellidos y Nombres del Paciente</label>
+              <input type="text" id="empPaciente" placeholder="Ej: Pérez López Juan" />
+            </div>
+
+            <div class="field">
+              <label for="empSeguro">Seguro / Clínica</label>
+              <select id="empSeguro" onchange="toggleFormRules()"></select>
+            </div>
+
+            <div class="field">
+              <label for="empTipoServicio">Tipo de Servicio</label>
+              <select id="empTipoServicio" onchange="toggleFormRules()">
+                <option value="ATENCION_MEDICA">Atención Médica</option>
+                <option value="TRANSPORTE_SEGURO">Transporte de Seguro</option>
+                <option value="TRANSPORTE_PARTICULAR">Transporte Particular</option>
+              </select>
+            </div>
+
+            <div class="field" id="modalidadTrasladoBox" style="display:none;">
+              <label for="empModalidadTraslado">Modalidad de Traslado</label>
+              <select id="empModalidadTraslado">
+                <option value="IDA">Traslado Ida</option>
+                <option value="IDA_Y_VUELTA">Traslado Ida y Vuelta</option>
+              </select>
+            </div>
+
+            <div class="field" id="mismoDomicilioBox" style="display:none;">
+              <label for="empMismoDomicilio">¿2da atención o más en el mismo domicilio?</label>
+              <select id="empMismoDomicilio">
+                <option value="NO">NO (1ra atención en domicilio)</option>
+                <option value="SI">SI (Mismo domicilio — sujeta a autorización)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="empCopago">¿Lleva Copago?</label>
+              <select id="empCopago">
+                <option value="NO">NO</option>
+                <option value="SI">SI</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="empProcPagado">¿Procedimiento Pagado?</label>
+              <select id="empProcPagado">
+                <option value="NO">NO</option>
+                <option value="SI">SI</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="empMetodoPago">Efectivo / Transferencia</label>
+              <select id="empMetodoPago" onchange="toggleFormRules()">
+                <option value="NO_APLICA">No aplica</option>
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="TRANSFERENCIA">Transferencia</option>
+              </select>
+            </div>
+
+            <div class="field" id="comprobanteBox" style="display:none;">
+              <label for="empComprobante">N° Comprobante Transferencia *</label>
+              <input type="text" id="empComprobante" placeholder="Ingrese N° de comprobante" />
+            </div>
+
+            <div class="field">
+              <label for="empValor">Valor Cobrado ($)</label>
+              <input type="number" step="0.01" min="0" id="empValor" value="0.00" />
+            </div>
+
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="empObs">Observaciones</label>
+              <input type="text" id="empObs" placeholder="Detalles adicionales..." />
+            </div>
+          </div>
+
+          <button id="btnGuardarAtencion" class="success" onclick="submitAtencion()">Guardar Atención</button>
+        </div>
+
+        <!-- FORMATO DEL ACTA -->
+        <div class="card">
+          <div class="acta-toolbar">
+            <div>
+              <label for="actaModoFiltro">Ver en el Acta:</label>
+              <select id="actaModoFiltro" onchange="renderEmpleadoActa()">
+                <option value="TODOS">Todos mis registros</option>
+                <option value="FECHA">Solo fecha seleccionada</option>
+              </select>
+            </div>
+            <div id="actaResumenCount" style="font-size:12px; font-weight:bold; color:#334155;"></div>
+          </div>
+
+          <div class="acta-header-banner">ACTA DE RECEPCIÓN Y CONTROL DE HISTORIAS CLÍNICAS PREHOSPITALARIAS</div>
+          <div class="acta-meta">
+            <div>FECHA: <span id="actaFecha"></span></div>
+            <div>UNIDAD: <span id="actaUnidad"></span></div>
+            <div>PROFESIONAL: <span id="actaNombre"></span> (<span id="actaRol"></span>)</div>
+            <div>C.C.: <span id="actaCedula"></span></div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="acta-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>N° HOJA ATENCIÓN FÍSICA</th>
+                  <th>APELLIDOS Y NOMBRES DEL PACIENTE</th>
+                  <th>SEGURO</th>
+                  <th>COPAGO</th>
+                  <th>EFECTIVO / TRANSFERENCIA</th>
+                  <th>N° COMPROBANTE</th>
+                  <th>TRANSPORTE</th>
+                  <th>PROCEDIMIENTO PAGADO</th>
+                  <th>OBSERVACIONES</th>
+                  <th>VALOR</th>
+                </tr>
+              </thead>
+              <tbody id="actaTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL DE ADMINISTRADOR -->
+      <div id="adminPanel" style="display:none;">
+        <div class="card">
+          <h3>Filtros de Auditoría y Cierre Quincenal</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="fltMes">Mes (AAAA-MM)</label>
+              <input type="month" id="fltMes" onchange="renderAdmin()" />
+            </div>
+            <div class="field">
+              <label for="fltQuincena">Corte Quincenal</label>
+              <select id="fltQuincena" onchange="renderAdmin()">
+                <option value="TODAS">Todo el mes</option>
+                <option value="1ra Quincena">1ra Quincena (01 al 15)</option>
+                <option value="2da Quincena">2da Quincena (16 al 30/31)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fltEmpleado">Empleado</label>
+              <select id="fltEmpleado" onchange="renderAdmin()">
+                <option value="TODOS">Todos</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fltPago">Método de Pago</label>
+              <select id="fltPago" onchange="renderAdmin()">
+                <option value="TODOS">Todos</option>
+                <option value="EFECTIVO">Efectivo</option>
+                <option value="TRANSFERENCIA">Transferencia</option>
+                <option value="NO_APLICA">No aplica</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpis" id="adminKpis"></div>
+
+        <div class="card">
+          <h3>Liquidación por Empleado (Periodo Filtrado)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Empleado</th>
+                  <th>Rol</th>
+                  <th>Atenciones</th>
+                  <th>Transp. Seguro</th>
+                  <th>Transp. Particular</th>
+                  <th>Proc. Pagados</th>
+                  <th>Efectivo ($)</th>
+                  <th>Transferencias ($)</th>
+                  <th>Total a Pagar ($)</th>
+                </tr>
+              </thead>
+              <tbody id="liquidacionTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Detalle de Atenciones y Autorización de Domicilio Múltiple</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Quincena</th>
+                  <th>Empleado</th>
+                  <th>Rol</th>
+                  <th>Hoja Física</th>
+                  <th>Paciente</th>
+                  <th>Seguro</th>
+                  <th>Servicio</th>
+                  <th>Copago</th>
+                  <th>Proc. Pag.</th>
+                  <th>Mismo Dom.</th>
+                  <th>Autoriz. $2</th>
+                  <th>Pago / Comprobante</th>
+                  <th>Valor ($)</th>
+                  <th>Desglose Pago</th>
+                  <th>Pago Emp. ($)</th>
+                </tr>
+              </thead>
+              <tbody id="adminAtencionesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const EXEC_URL = 'https://script.google.com/macros/s/AKfycbxen3INLvX2D0TgOWBTTLjirOBBWh8Deu5GYj-H057Scu0_JU2iS4cw5_pU3O8GLbAl/exec';
+    let currentUser = null;
+    let configData = { seguros: [], unidades: [] };
+    let registrosData = [];
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('empFecha').value = today;
+      document.getElementById('fltMes').value = today.slice(0, 7);
+
+      document.getElementById('loginPass').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') doLogin();
+      });
+    });
+
+    function calcularPagoRegla(r) {
+      const rol = String(r.rolEmpleado || '').trim().toUpperCase();
+      const tipo = String(r.tipoServicio || '').trim().toUpperCase();
+      const obsStr = String(r.observaciones || '').toUpperCase();
+      const modalidadTraslado = String(r.modalidadTraslado || (obsStr.includes('IDA Y VUELTA') ? 'IDA_Y_VUELTA' : 'IDA')).trim().toUpperCase();
+      const esIdaYVuelta = modalidadTraslado === 'IDA_Y_VUELTA';
+      const movimientos = esIdaYVuelta ? 2 : 1;
+
+      const mismoDomicilio = String(r.mismoDomicilio || 'NO').trim().toUpperCase() === 'SI';
+      const autorizado = String(r.autorizadoAdmin || 'NO').trim().toUpperCase() === 'SI';
+      const procPagado = String(r.procedimientoPagado || 'NO').trim().toUpperCase() === 'SI';
+      const valorCobrado = parseFloat(r.valorCobrado) || 0;
+
+      let total = 0;
+      const partes = [];
+
+      if (rol === 'MEDICO') {
+        if (tipo === 'ATENCION_MEDICA') {
+          total += 6;
+          partes.push('Aten $6');
+        } else if (tipo === 'TRANSPORTE_SEGURO') {
+          const monto = 5 * movimientos;
+          total += monto;
+          partes.push(esIdaYVuelta ? `Transp Ida y Vuelta (2x$5) $${monto.toFixed(2)}` : 'Transp Ida $5');
+        } else if (tipo === 'TRANSPORTE_PARTICULAR') {
+          const pct = valorCobrado * 0.12;
+          total += pct;
+          partes.push(`TranspPart 12% ($${pct.toFixed(2)})`);
+        }
+
+        if (procPagado) {
+          total += 4;
+          partes.push('ProcPagado $4');
+        }
+      } else if (rol === 'OPERADOR') {
+        if (tipo === 'ATENCION_MEDICA') {
+          if (!mismoDomicilio) {
+            total += 4;
+            partes.push('Aten $4');
+          } else if (autorizado) {
+            total += 2;
+            partes.push('MismoDomAut $2');
+          } else {
+            partes.push('MismoDom $0');
+          }
+        } else if (tipo === 'TRANSPORTE_SEGURO') {
+          const monto = 4 * movimientos;
+          total += monto;
+          partes.push(esIdaYVuelta ? `Transp Ida y Vuelta (2x$4) $${monto.toFixed(2)}` : 'Transp Ida $4');
+        } else if (tipo === 'TRANSPORTE_PARTICULAR') {
+          const pct = valorCobrado * 0.10;
+          total += pct;
+          partes.push(`TranspPart 10% ($${pct.toFixed(2)})`);
+        }
+      }
+
+      return {
+        total: Number(total.toFixed(2)),
+        detalle: partes.length ? partes.join(' + ') : '$0.00'
+      };
+    }
+
+    function showMsg(elId, text, isError = false) {
+      const el = document.getElementById(elId);
+      el.textContent = text;
+      el.className = 'msg ' + (isError ? 'error' : 'ok');
+    }
+
+    async function apiCall(payload) {
+      const res = await fetch(EXEC_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function doLogin() {
+      const usuario = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value.trim();
+      const btn = document.getElementById('btnLogin');
+
+      if (!usuario || !password) {
+        return showMsg('loginMsg', 'Ingrese usuario y contraseña.', true);
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+
+      try {
+        const data = await apiCall({ action: 'login', usuario, password });
+        if (!data.ok) return showMsg('loginMsg', data.error || 'Error al iniciar sesión.', true);
+
+        currentUser = data.user;
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('appView').style.display = 'block';
+        document.getElementById('userBadge').textContent =
+          `${currentUser.nombre} | Rol: ${currentUser.rol} | C.C.: ${currentUser.cedula}`;
+
+        await refreshAll();
+      } catch (err) {
+        showMsg('loginMsg', 'Error de conexión: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Sesión';
+      }
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('appView').style.display = 'none';
+      document.getElementById('loginView').style.display = 'block';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginMsg').className = 'msg';
+    }
+
+    async function refreshAll() {
+      try {
+        const cfg = await apiCall({ action: 'getConfig' });
+        if (cfg.ok) {
+          configData = cfg;
+          populateSelect('empSeguro', cfg.seguros);
+          populateSelect('empUnidad', cfg.unidades);
+        }
+
+        const att = await apiCall({
+          action: 'getAtenciones',
+          usuario: currentUser.usuario,
+          rol: currentUser.rol
+        });
+
+        if (att.ok) {
+          registrosData = (att.registros || []).map(r => {
+            const calc = calcularPagoRegla(r);
+            return Object.assign({}, r, {
+              pagoEmpleado: calc.total,
+              detallePago: calc.detalle
+            });
+          });
+        } else {
+          showMsg('globalMsg', att.error || 'No se pudieron cargar las atenciones.', true);
+        }
+
+        if (currentUser.rol === 'ADMIN') {
+          document.getElementById('adminPanel').style.display = 'block';
+          document.getElementById('empleadoPanel').style.display = 'none';
+          populateEmpleadoFilter();
+          renderAdmin();
+        } else {
+          document.getElementById('empleadoPanel').style.display = 'block';
+          document.getElementById('adminPanel').style.display = 'none';
+          toggleFormRules();
+          renderEmpleadoActa();
+        }
+      } catch (err) {
+        showMsg('globalMsg', 'Error al cargar datos: ' + err.message, true);
+      }
+    }
+
+    function populateSelect(selectId, items) {
+      const sel = document.getElementById(selectId);
+      const prev = sel.value;
+      sel.innerHTML = '';
+      (items || []).forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.textContent = item;
+        sel.appendChild(opt);
+      });
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function toggleFormRules() {
+      const tipo = document.getElementById('empTipoServicio').value;
+      const metodo = document.getElementById('empMetodoPago').value;
+      const seguroTxt = String(document.getElementById('empSeguro').value || '').toUpperCase();
+      const esBellavista = seguroTxt.includes('BELLAVISTA');
+
+      const mostrarModalidad = tipo === 'TRANSPORTE_SEGURO' || esBellavista;
+      document.getElementById('modalidadTrasladoBox').style.display = mostrarModalidad ? 'flex' : 'none';
+      if (!mostrarModalidad) {
+        document.getElementById('empModalidadTraslado').value = 'IDA';
+      }
+
+      document.getElementById('mismoDomicilioBox').style.display =
+        (currentUser && currentUser.rol === 'OPERADOR' && tipo === 'ATENCION_MEDICA') ? 'flex' : 'none';
+
+      document.getElementById('comprobanteBox').style.display =
+        (metodo === 'TRANSFERENCIA') ? 'flex' : 'none';
+    }
+
+    async function submitAtencion() {
+      const metodoPago = document.getElementById('empMetodoPago').value;
+      const nComprobante = document.getElementById('empComprobante').value.trim();
+      const paciente = document.getElementById('empPaciente').value.trim();
+      const btn = document.getElementById('btnGuardarAtencion');
+
+      if (!paciente) {
+        return showMsg('globalMsg', 'Ingrese los apellidos y nombres del paciente.', true);
+      }
+      if (metodoPago === 'TRANSFERENCIA' && !nComprobante) {
+        return showMsg('globalMsg', 'Debe ingresar el N° de comprobante para pagos por transferencia.', true);
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      const modalidadTraslado = document.getElementById('empModalidadTraslado').value;
+      const tipoServicio = document.getElementById('empTipoServicio').value;
+      const obsBase = document.getElementById('empObs').value.trim();
+      const obsFinal = [
+        obsBase,
+        tipoServicio === 'TRANSPORTE_SEGURO'
+          ? (modalidadTraslado === 'IDA_Y_VUELTA' ? '[Traslado Ida y Vuelta]' : '[Traslado Ida]')
+          : ''
+      ].filter(Boolean).join(' ');
+
+      const payload = {
+        action: 'addAtencion',
+        fecha: document.getElementById('empFecha').value,
+        usuarioEmpleado: currentUser.usuario,
+        nombreEmpleado: currentUser.nombre,
+        rolEmpleado: currentUser.rol,
+        unidad: document.getElementById('empUnidad').value,
+        nHojaFisica: document.getElementById('empHojaFisica').value.trim(),
+        paciente: paciente,
+        seguro: document.getElementById('empSeguro').value,
+        tipoServicio: tipoServicio,
+        modalidadTraslado: modalidadTraslado,
+        mismoDomicilio: document.getElementById('empMismoDomicilio').value,
+        copago: document.getElementById('empCopago').value,
+        procedimientoPagado: document.getElementById('empProcPagado').value,
+        metodoPago: metodoPago,
+        nComprobante: nComprobante,
+        valorCobrado: parseFloat(document.getElementById('empValor').value) || 0,
+        observaciones: obsFinal
+      };
+
+      const calcEstimado = calcularPagoRegla(payload);
+
+      try {
+        const res = await apiCall(payload);
+        if (!res.ok) return showMsg('globalMsg', res.error || 'Error al guardar.', true);
+
+        showMsg('globalMsg', `Atención guardada. Pago estimado: $${calcEstimado.total.toFixed(2)} (${calcEstimado.detalle})`);
+        document.getElementById('empHojaFisica').value = '';
+        document.getElementById('empPaciente').value = '';
+        document.getElementById('empModalidadTraslado').value = 'IDA';
+        document.getElementById('empMismoDomicilio').value = 'NO';
+        document.getElementById('empComprobante').value = '';
+        document.getElementById('empValor').value = '0.00';
+        document.getElementById('empObs').value = '';
+
+        await refreshAll();
+      } catch (err) {
+        showMsg('globalMsg', err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Atención';
+      }
+    }
+
+    function getEmpleadoActaFilas() {
+      const fechaSel = document.getElementById('empFecha').value || new Date().toISOString().slice(0, 10);
+      const modo = document.getElementById('actaModoFiltro') ? document.getElementById('actaModoFiltro').value : 'TODOS';
+      return (modo === 'FECHA')
+        ? registrosData.filter(r => r.fecha === fechaSel)
+        : registrosData;
+    }
+
+    function renderEmpleadoActa() {
+      const fechaSel = document.getElementById('empFecha').value || new Date().toISOString().slice(0, 10);
+      const unidadSel = document.getElementById('empUnidad').value || '';
+
+      document.getElementById('actaFecha').textContent = fechaSel;
+      document.getElementById('actaUnidad').textContent = unidadSel;
+      document.getElementById('actaNombre').textContent = currentUser.nombre;
+      document.getElementById('actaRol').textContent = currentUser.rol;
+      document.getElementById('actaCedula').textContent = currentUser.cedula;
+
+      const filas = getEmpleadoActaFilas();
+      document.getElementById('actaResumenCount').textContent =
+        `Registros mostrados: ${filas.length} (Total en hoja: ${registrosData.length})`;
+
+      const tbody = document.getElementById('actaTbody');
+      tbody.innerHTML = '';
+
+      filas.forEach((r, idx) => {
+        const esIdaYVuelta = String(r.observaciones || '').toUpperCase().includes('IDA Y VUELTA');
+        const transpTxt = r.tipoServicio === 'TRANSPORTE_SEGURO'
+          ? (esIdaYVuelta ? 'IDA Y VUELTA' : 'IDA')
+          : (r.tipoServicio === 'TRANSPORTE_PARTICULAR' ? 'PARTICULAR' : 'NO');
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="text-align:center;">${idx + 1}</td>
+          <td>${escapeHtml(r.nHojaFisica)}</td>
+          <td>${escapeHtml(r.paciente)}</td>
+          <td>${escapeHtml(r.seguro)}</td>
+          <td>${r.copago === 'SI' ? 'SÍ' : 'NO'}</td>
+          <td>${escapeHtml(r.metodoPago)}</td>
+          <td>${escapeHtml(r.nComprobante)}</td>
+          <td>${transpTxt}</td>
+          <td>${r.procedimientoPagado === 'SI' ? 'SÍ' : 'NO'}</td>
+          <td>${escapeHtml(r.observaciones)}${r.mismoDomicilio === 'SI' ? ' [Mismo domicilio]' : ''}</td>
+          <td style="text-align:right;">$${Number(r.valorCobrado || 0).toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function populateEmpleadoFilter() {
+      const sel = document.getElementById('fltEmpleado');
+      const prev = sel.value;
+      const map = new Map();
+      registrosData.forEach(r => {
+        if (r.usuarioEmpleado) map.set(r.usuarioEmpleado, `${r.nombreEmpleado} (${r.rolEmpleado})`);
+      });
+      sel.innerHTML = '<option value="TODOS">Todos</option>';
+      map.forEach((label, user) => {
+        const opt = document.createElement('option');
+        opt.value = user;
+        opt.textContent = label;
+        sel.appendChild(opt);
+      });
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function getFilteredAdminRecords() {
+      const mes = document.getElementById('fltMes').value;
+      const quincena = document.getElementById('fltQuincena').value;
+      const emp = document.getElementById('fltEmpleado').value;
+      const pago = document.getElementById('fltPago').value;
+
+      return registrosData.filter(r => {
+        if (mes && String(r.fecha || '').slice(0, 7) !== mes) return false;
+        if (quincena !== 'TODAS' && r.quincena !== quincena) return false;
+        if (emp !== 'TODOS' && r.usuarioEmpleado !== emp) return false;
+        if (pago !== 'TODOS' && r.metodoPago !== pago) return false;
+        return true;
+      });
+    }
+
+    function computeAdminSummary(list) {
+      let totalAtenciones = 0;
+      let totalTranspSeguro = 0;
+      let totalTranspPart = 0;
+      let totalProcPagados = 0;
+      let totalEfectivo = 0;
+      let totalTransferencia = 0;
+      let totalLiquidacion = 0;
+      const porEmpleado = {};
+
+      list.forEach(r => {
+        const val = parseFloat(r.valorCobrado) || 0;
+        const calc = calcularPagoRegla(r);
+        const pagoEmp = calc.total;
+
+        if (r.tipoServicio === 'ATENCION_MEDICA') totalAtenciones++;
+        if (r.tipoServicio === 'TRANSPORTE_SEGURO') totalTranspSeguro++;
+        if (r.tipoServicio === 'TRANSPORTE_PARTICULAR') totalTranspPart++;
+        if (r.procedimientoPagado === 'SI') totalProcPagados++;
+
+        if (r.metodoPago === 'EFECTIVO') totalEfectivo += val;
+        if (r.metodoPago === 'TRANSFERENCIA') totalTransferencia += val;
+
+        totalLiquidacion += pagoEmp;
+
+        const key = r.usuarioEmpleado || r.nombreEmpleado;
+        if (!porEmpleado[key]) {
+          porEmpleado[key] = {
+            nombre: r.nombreEmpleado,
+            rol: r.rolEmpleado,
+            atenciones: 0,
+            tSeguro: 0,
+            tPart: 0,
+            proc: 0,
+            efectivo: 0,
+            transferencia: 0,
+            totalPago: 0
+          };
+        }
+
+        if (r.tipoServicio === 'ATENCION_MEDICA') porEmpleado[key].atenciones++;
+        if (r.tipoServicio === 'TRANSPORTE_SEGURO') porEmpleado[key].tSeguro++;
+        if (r.tipoServicio === 'TRANSPORTE_PARTICULAR') porEmpleado[key].tPart++;
+        if (r.procedimientoPagado === 'SI') porEmpleado[key].proc++;
+        if (r.metodoPago === 'EFECTIVO') porEmpleado[key].efectivo += val;
+        if (r.metodoPago === 'TRANSFERENCIA') porEmpleado[key].transferencia += val;
+        porEmpleado[key].totalPago = Number((porEmpleado[key].totalPago + pagoEmp).toFixed(2));
+      });
+
+      return {
+        totalAtenciones,
+        totalTranspSeguro,
+        totalTranspPart,
+        totalProcPagados,
+        totalEfectivo,
+        totalTransferencia,
+        totalLiquidacion: Number(totalLiquidacion.toFixed(2)),
+        porEmpleado
+      };
+    }
+
+    function renderAdmin() {
+      const list = getFilteredAdminRecords();
+      const sum = computeAdminSummary(list);
+
+      document.getElementById('adminKpis').innerHTML = `
+        <div class="kpi"><div class="label">Atenciones Médicas</div><div class="val">${sum.totalAtenciones}</div></div>
+        <div class="kpi"><div class="label">Transp. Seguro</div><div class="val">${sum.totalTranspSeguro}</div></div>
+        <div class="kpi"><div class="label">Transp. Particular</div><div class="val">${sum.totalTranspPart}</div></div>
+        <div class="kpi"><div class="label">Proc. Pagados</div><div class="val">${sum.totalProcPagados}</div></div>
+        <div class="kpi"><div class="label">Total Efectivo</div><div class="val">$${sum.totalEfectivo.toFixed(2)}</div></div>
+        <div class="kpi"><div class="label">Total Transferencias</div><div class="val">$${sum.totalTransferencia.toFixed(2)}</div></div>
+        <div class="kpi"><div class="label">Total a Pagar Personal</div><div class="val">$${sum.totalLiquidacion.toFixed(2)}</div></div>
+      `;
+
+      const liqBody = document.getElementById('liquidacionTbody');
+      liqBody.innerHTML = '';
+      Object.values(sum.porEmpleado).forEach(emp => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(emp.nombre)}</strong></td>
+          <td>${escapeHtml(emp.rol)}</td>
+          <td>${emp.atenciones}</td>
+          <td>${emp.tSeguro}</td>
+          <td>${emp.tPart}</td>
+          <td>${emp.proc}</td>
+          <td>$${emp.efectivo.toFixed(2)}</td>
+          <td>$${emp.transferencia.toFixed(2)}</td>
+          <td><strong>$${emp.totalPago.toFixed(2)}</strong></td>
+        `;
+        liqBody.appendChild(tr);
+      });
+
+      const detBody = document.getElementById('adminAtencionesTbody');
+      detBody.innerHTML = '';
+      list.forEach(r => {
+        const calc = calcularPagoRegla(r);
+        const esOperadorMismoDom = r.rolEmpleado === 'OPERADOR' && r.mismoDomicilio === 'SI';
+        const authBtn = esOperadorMismoDom
+          ? `<button class="${r.autorizadoAdmin === 'SI' ? 'success' : 'warn'}" onclick="toggleAuth('${r.idRegistro}', '${r.autorizadoAdmin === 'SI' ? 'NO' : 'SI'}')">
+               ${r.autorizadoAdmin === 'SI' ? 'Autorizado ($2)' : 'Autorizar $2'}
+             </button>`
+          : '<span style="color:#94a3b8;">—</span>';
+
+        const pagoInfo = r.metodoPago === 'TRANSFERENCIA'
+          ? `TRANSF. (#${escapeHtml(r.nComprobante || 'SIN N°')})`
+          : escapeHtml(r.metodoPago);
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(r.fecha)}</td>
+          <td>${escapeHtml(r.quincena)}</td>
+          <td>${escapeHtml(r.nombreEmpleado)}</td>
+          <td>${escapeHtml(r.rolEmpleado)}</td>
+          <td>${escapeHtml(r.nHojaFisica)}</td>
+          <td>${escapeHtml(r.paciente)}</td>
+          <td>${escapeHtml(r.seguro)}</td>
+          <td>${escapeHtml(r.tipoServicio)}</td>
+          <td>${r.copago === 'SI' ? '<span class="badge badge-ok">SÍ</span>' : 'NO'}</td>
+          <td>${r.procedimientoPagado === 'SI' ? '<span class="badge badge-ok">SÍ</span>' : 'NO'}</td>
+          <td>${r.mismoDomicilio === 'SI' ? '<span class="badge badge-warn">SÍ</span>' : 'NO'}</td>
+          <td>${authBtn}</td>
+          <td>${pagoInfo}</td>
+          <td style="text-align:right;">$${Number(r.valorCobrado || 0).toFixed(2)}</td>
+          <td>${escapeHtml(calc.detalle)}</td>
+          <td style="text-align:right;"><strong>$${calc.total.toFixed(2)}</strong></td>
+        `;
+        detBody.appendChild(tr);
+      });
+    }
+
+    async function toggleAuth(idRegistro, nuevoEstado) {
+      try {
+        const res = await apiCall({
+          action: 'toggleAutorizacion',
+          idRegistro,
+          autorizado: nuevoEstado
+        });
+        if (!res.ok) return showMsg('globalMsg', res.error || 'No se pudo actualizar.', true);
+        await refreshAll();
+        showMsg('globalMsg', `Autorización actualizada (${nuevoEstado}).`);
+      } catch (err) {
+        showMsg('globalMsg', err.message, true);
+      }
+    }
+
+    function exportPdf() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        return showMsg('globalMsg', 'No se cargó la librería PDF. Verifica tu conexión a internet.', true);
+      }
+
+      const { jsPDF } = window.jspdf;
+
+      if (currentUser.rol === 'ADMIN') {
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const list = getFilteredAdminRecords();
+        const sum = computeAdminSummary(list);
+        const mes = document.getElementById('fltMes').value || 'Todos';
+        const quincena = document.getElementById('fltQuincena').value;
+
+        doc.setFontSize(14);
+        doc.text('REPORTE DE AUDITORÍA Y LIQUIDACIÓN QUINCENAL', 14, 14);
+        doc.setFontSize(10);
+        doc.text(`Periodo: ${mes} | Corte: ${quincena} | Generado por: ${currentUser.nombre}`, 14, 21);
+        doc.text(
+          `Atenciones: ${sum.totalAtenciones} | Transp. Seguro: ${sum.totalTranspSeguro} | Transp. Part.: ${sum.totalTranspPart} | Proc. Pag.: ${sum.totalProcPagados} | Efectivo: $${sum.totalEfectivo.toFixed(2)} | Transf.: $${sum.totalTransferencia.toFixed(2)} | Total Pagar: $${sum.totalLiquidacion.toFixed(2)}`,
+          14, 27
+        );
+
+        const liqRows = Object.values(sum.porEmpleado).map(emp => [
+          emp.nombre,
+          emp.rol,
+          emp.atenciones,
+          emp.tSeguro,
+          emp.tPart,
+          emp.proc,
+          `$${emp.efectivo.toFixed(2)}`,
+          `$${emp.transferencia.toFixed(2)}`,
+          `$${emp.totalPago.toFixed(2)}`
+        ]);
+
+        doc.autoTable({
+          startY: 32,
+          head: [['Empleado', 'Rol', 'Aten.', 'T. Seguro', 'T. Part.', 'Proc.', 'Efectivo', 'Transf.', 'Total Pagar']],
+          body: liqRows,
+          styles: { fontSize: 8 }
+        });
+
+        const detRows = list.map(r => {
+          const calc = calcularPagoRegla(r);
+          return [
+            r.fecha,
+            r.quincena,
+            r.nombreEmpleado,
+            r.nHojaFisica,
+            r.paciente,
+            r.seguro,
+            r.tipoServicio,
+            r.copago,
+            r.procedimientoPagado,
+            r.mismoDomicilio === 'SI' ? `SÍ (Aut:${r.autorizadoAdmin})` : 'NO',
+            r.metodoPago === 'TRANSFERENCIA' ? `TR #${r.nComprobante}` : r.metodoPago,
+            `$${Number(r.valorCobrado || 0).toFixed(2)}`,
+            `$${calc.total.toFixed(2)}`
+          ];
+        });
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 8,
+          head: [['Fecha', 'Quincena', 'Empleado', 'Hoja', 'Paciente', 'Seguro', 'Servicio', 'Copago', 'Proc.', 'Mismo Dom.', 'Pago', 'Valor', 'Pago Emp.']],
+          body: detRows,
+          styles: { fontSize: 7 }
+        });
+
+        doc.save(`Liquidacion_${mes}_${quincena.replace(/\s+/g, '_')}.pdf`);
+      } else {
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const fechaSel = document.getElementById('empFecha').value || '';
+        const unidadSel = document.getElementById('empUnidad').value || '';
+        const filas = getEmpleadoActaFilas();
+
+        doc.setFillColor(255, 245, 102);
+        doc.rect(14, 10, 269, 9, 'F');
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        doc.text('ACTA DE RECEPCIÓN Y CONTROL DE HISTORIAS CLÍNICAS PREHOSPITALARIAS', 148.5, 16, { align: 'center' });
+
+        doc.setFontSize(10);
+        doc.text(`FECHA: ${fechaSel}`, 14, 26);
+        doc.text(`UNIDAD: ${unidadSel}`, 155, 26);
+        doc.text(`PROFESIONAL: ${currentUser.nombre} (${currentUser.rol})`, 14, 32);
+        doc.text(`C.C.: ${currentUser.cedula}`, 155, 32);
+
+        const bodyRows = filas.map((r, idx) => {
+          const esIdaYVuelta = String(r.observaciones || '').toUpperCase().includes('IDA Y VUELTA');
+          const transpTxt = r.tipoServicio === 'TRANSPORTE_SEGURO'
+            ? (esIdaYVuelta ? 'IDA Y VUELTA' : 'IDA')
+            : (r.tipoServicio === 'TRANSPORTE_PARTICULAR' ? 'PARTICULAR' : 'NO');
+          return [
+            idx + 1,
+            r.nHojaFisica,
+            r.paciente,
+            r.seguro,
+            r.copago,
+            r.metodoPago,
+            r.nComprobante,
+            transpTxt,
+            r.procedimientoPagado,
+            `${r.observaciones}${r.mismoDomicilio === 'SI' ? ' [Mismo domicilio]' : ''}`,
+            `$${Number(r.valorCobrado || 0).toFixed(2)}`
+          ];
+        });
+
+        doc.autoTable({
+          startY: 37,
+          head: [[
+            'N°', 'N° HOJA FÍSICA', 'APELLIDOS Y NOMBRES', 'SEGURO', 'COPAGO',
+            'EFECTIVO / TRANSF.', 'N° COMPROB.', 'TRANSPORTE', 'PROC. PAGADO',
+            'OBSERVACIONES', 'VALOR'
+          ]],
+          body: bodyRows,
+          styles: { fontSize: 7.5, lineColor: [0, 0, 0], lineWidth: 0.1, textColor: [0, 0, 0] },
+          headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold' }
+        });
+
+        doc.save(`Acta_${currentUser.usuario}_${fechaSel}.pdf`);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
